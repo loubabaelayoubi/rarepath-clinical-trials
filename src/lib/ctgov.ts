@@ -8,6 +8,7 @@ export type Trial = {
     eligibilityText?: string;
     minAgeYears?: number;
     maxAgeYears?: number;
+    status?: string;
   };
   
   const toYears = (age?: string) => {
@@ -82,6 +83,8 @@ export type Trial = {
       const elig =
         s?.protocolSection?.eligibilityModule?.eligibilityCriteria ??
         s?.protocolSection?.eligibilityModule?.criteria;
+
+      const status = s?.protocolSection?.statusModule?.overallStatus?.toLowerCase();
   
       return {
         nctId: id,
@@ -91,6 +94,7 @@ export type Trial = {
         eligibilityText: elig,
         minAgeYears: minAge,
         maxAgeYears: maxAge,
+        status,
       };
     });
   

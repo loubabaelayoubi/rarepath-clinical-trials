@@ -13,6 +13,7 @@ export interface TrialPattern {
   export interface EligibilityPattern {
     criteriaType: string;
     frequency: number;
+    totalTrials: number;
     associatedOutcomes: string[];
     geneticRequirements?: {
       required: boolean;
@@ -37,7 +38,6 @@ export interface TrialPattern {
   }
   
   export class PatternMiningEngine {
-    private trialDatabase: any[] = [];
     private patterns: Map<string, TrialPattern[]> = new Map();
     
     constructor() {
@@ -207,6 +207,7 @@ export interface TrialPattern {
       patterns.push({
         criteriaType: 'Age Requirements',
         frequency: agePattern.frequency,
+        totalTrials: trials.length,
         associatedOutcomes: [],
         agePatterns: agePattern,
         geneticRequirements: geneticPattern
@@ -337,12 +338,12 @@ export interface TrialPattern {
         .filter(Boolean)
         .flat();
       
-      const phaseCounts = phases.reduce((acc: any, phase: string) => {
+      const phaseCounts = phases.reduce((acc: Record<string, number>, phase: string) => {
         acc[phase] = (acc[phase] || 0) + 1;
         return acc;
-      }, {});
+      }, {} as Record<string, number>);
       
-      const totalPhases = Object.values(phaseCounts).reduce((a: any, b: any) => a + b, 0);
+      const totalPhases = (Object.values(phaseCounts) as number[]).reduce((a: number, b: number) => a + b, 0);
       const earlyPhasePercent = ((phaseCounts['PHASE1'] || 0) + (phaseCounts['PHASE2'] || 0)) / totalPhases;
       
       if (earlyPhasePercent > 0.7) {

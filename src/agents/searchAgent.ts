@@ -1,31 +1,43 @@
-// src/agents/searchAgent.ts - FIXED: No fallback to demo seeds
+// Enhanced SearchAgent with PubMed integration
+// src/agents/searchAgent.ts
 
 import { fetchTrialsReal } from '../lib/ctgov';
+import { pubmedAgent } from './pubmedAgent';
 import { type Trial } from '../lib/trials';
+import { type PubMedSearchResult } from '../lib/pubmed';
+
+// Enhanced trial result with research data
+export interface EnhancedSearchResult {
+  trials: Trial[];
+  publications: PubMedSearchResult;
+  enrichedTrials: any[]; // Will be populated after enrichment
+}
 
 // Create a type that extends Trial with a score property
 type ScoredTrial = Trial & { score: number };
 
 export async function SearchAgent({
   disease,
-  state
+  state,
+  includePubMed = true
 }: {
   disease: string;
   state?: string;
+  includePubMed?: boolean;
 }): Promise<Trial[]> {
-  console.log(`SearchAgent called for disease: "${disease}", state: "${state}"`);
+  console.log(`SearchAgent called for disease: "${disease}", state: "${state}", includePubMed: ${includePubMed}`);
   
   try {
-    // Fetch from live API only - no fallback to seeds
+    // Fetch from live ClinicalTrials.gov API
     const fromApi = await fetchTrialsReal({ 
       condition: disease, 
       state, 
       max: 25 
     });
 
-    console.log(`API returned ${fromApi.length} trials`);
+    console.log(`ClinicalTrials.gov returned ${fromApi.length} trials`);
 
-    // If no trials found, return empty array (let UI handle the messaging)
+    // If no trials found, return empty array
     if (fromApi.length === 0) {
       console.log(`No trials found for condition: "${disease}" in state: "${state || 'any'}"`);
       return [];
@@ -78,7 +90,47 @@ export async function SearchAgent({
     
   } catch (error) {
     console.error('SearchAgent error:', error);
-    // On API error, return empty array rather than seeds
     return [];
+  }
+}
+
+// New enhanced search function that includes PubMed data
+export async function EnhancedSearchAgent({
+  disease,
+  state
+}: {
+  disease: string;
+  state?: string;
+}): Promise<EnhancedSearchResult> {
+  console.log(`EnhancedSearchAgent called for: "${disease}"`);
+  
+  try {
+    // Search both ClinicalTrials.gov and PubMed in parallel
+    const [trials, publications] = await Promise.all([
+      SearchAgent({ disease, state, includePubMed: false }),
+      pubmedAgent.searchResearchByCondition(disease, 20)
+    ]);
+    
+    console.log(`Enhanced search found: ${trials.length} trials, ${publications.articles.length} publications`);
+    
+    // Enrich trials with publication data
+    let enrichedTrials: any[] = [];
+    if (trials.length > 0) {
+      enrichedTrials = await pubmedAgent.enrichTrialsWithPublications(trials);
+      console.log(`Enriched ${enrichedTrials.length} trials with publication data`);
+    }
+    
+    return {
+      trials,
+      publications,
+      enrichedTrials
+    };
+  } catch (error) {
+    console.error('EnhancedSearchAgent error:', error);
+    return {
+      trials: [],
+      publications: { articles: [], totalCount: 0, query: disease },
+      enrichedTrials: []
+    };
   }
 }
