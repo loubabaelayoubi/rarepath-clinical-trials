@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 export interface ClinicalTrial {
   id: string;
   title: string;
@@ -327,3 +328,158 @@ export function getTrialCountByState(trials: ClinicalTrial[] = sampleTrials): Re
   
   return stateCounts;
 }
+||||||| (empty tree)
+=======
+export type Trial = {
+  nctId: string;
+  title: string;
+  phase?: string;
+  locations?: string[];
+  minAgeYears?: number;
+  maxAgeYears?: number;
+  eligibilityText?: string;
+  score?: number;
+}
+
+export const SEED_TRIALS: Trial[] = [
+  {
+    nctId: "NCT02534844",
+    title: "Efficacy and Safety of Miglustat in Niemann-Pick Disease Type C",
+    phase: "Phase 3",
+    locations: ["Boston, MA", "New York, NY", "Los Angeles, CA"],
+    minAgeYears: 2,
+    maxAgeYears: 65,
+    eligibilityText: "Inclusion Criteria: Confirmed genetic diagnosis of Niemann-Pick disease type C by molecular testing. No prior treatment with miglustat or cyclodextrin compounds. Adequate organ function as determined by laboratory tests.",
+    score: 0
+  },
+  {
+    nctId: "NCT03893071",
+    title: "Arimoclomol in Niemann-Pick Disease Type C: Long-term Safety Study",
+    phase: "Phase 2/3",
+    locations: ["San Francisco, CA", "Chicago, IL", "Houston, TX"],
+    minAgeYears: 4,
+    maxAgeYears: 70,
+    eligibilityText: "Inclusion Criteria: Molecular confirmation of NPC1 or NPC2 mutations. Treatment-naïve patients or those with stable disease on current therapy. Ability to comply with study procedures.",
+    score: 0
+  },
+  {
+    nctId: "NCT04860258",
+    title: "Natural History Study of Niemann-Pick Disease Type C",
+    phase: "Observational",
+    locations: ["Baltimore, MD", "Denver, CO", "Seattle, WA"],
+    minAgeYears: 0,
+    maxAgeYears: 80,
+    eligibilityText: "Inclusion Criteria: Clinical diagnosis of Niemann-Pick disease type C confirmed by genetic testing or biochemical analysis. All disease stages welcome. No previous therapy excluded.",
+    score: 0
+  }
+];
+
+interface ClinicalTrialsResponse {
+  studies?: Array<{
+    protocolSection?: {
+      identificationModule?: {
+        nctId?: string;
+        briefTitle?: string;
+      };
+      designModule?: {
+        phases?: string[];
+      };
+      contactsLocationsModule?: {
+        locations?: Array<{
+          facility?: string;
+          city?: string;
+          state?: string;
+          country?: string;
+        }>;
+      };
+      eligibilityModule?: {
+        eligibilityCriteria?: string;
+        minimumAge?: string;
+        maximumAge?: string;
+      };
+    };
+  }>;
+}
+
+function parseAge(ageString?: string): number | undefined {
+  if (!ageString) return undefined;
+  const match = ageString.match(/(\d+)/);
+  return match ? parseInt(match[1]) : undefined;
+}
+
+function normalizeStudy(study: any): Trial | null {
+  const protocol = study.protocolSection;
+  if (!protocol?.identificationModule?.nctId) return null;
+
+  const identification = protocol.identificationModule;
+  const design = protocol.designModule;
+  const contacts = protocol.contactsLocationsModule;
+  const eligibility = protocol.eligibilityModule;
+
+  const locations: string[] = [];
+  if (contacts?.locations) {
+    for (const loc of contacts.locations) {
+      if (loc.city && loc.state) {
+        locations.push(`${loc.city}, ${loc.state}`);
+      }
+    }
+  }
+
+  return {
+    nctId: identification.nctId,
+    title: identification.briefTitle || "Untitled Study",
+    phase: design?.phases?.[0],
+    locations: locations.length > 0 ? locations : undefined,
+    minAgeYears: parseAge(eligibility?.minimumAge),
+    maxAgeYears: parseAge(eligibility?.maximumAge),
+    eligibilityText: eligibility?.eligibilityCriteria,
+    score: 0
+  };
+}
+
+export async function fetchTrials({
+  condition,
+  country = "United States",
+  max = 8
+}: {
+  condition: string;
+  country?: string;
+  max?: number;
+}): Promise<Trial[]> {
+  const encodedCondition = encodeURIComponent(condition);
+  const encodedCountry = encodeURIComponent(country);
+  
+  const baseUrl = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodedCondition}&filter.locationCountry=${encodedCountry}&pageSize=${max}`;
+  
+  try {
+    console.log('Attempting direct API call...');
+    const response = await fetch(baseUrl);
+    
+    if (response.ok) {
+      const data: ClinicalTrialsResponse = await response.json();
+      const trials = data.studies?.map(normalizeStudy).filter((t): t is Trial => t !== null) || [];
+      console.log(`Direct API returned ${trials.length} trials`);
+      return trials;
+    }
+  } catch (error) {
+    console.log('Direct API failed, trying CORS proxy...');
+  }
+
+  try {
+    const proxyUrl = `https://cors.isomorphic-git.org/${baseUrl}`;
+    const response = await fetch(proxyUrl);
+    
+    if (response.ok) {
+      const data: ClinicalTrialsResponse = await response.json();
+      const trials = data.studies?.map(normalizeStudy).filter((t): t is Trial => t !== null) || [];
+      console.log(`CORS proxy returned ${trials.length} trials`);
+      return trials;
+    }
+  } catch (error) {
+    console.log('CORS proxy also failed');
+  }
+
+  console.log('Both API calls failed, returning empty array');
+  return [];
+}
+>>>>>>> fbeb204 (rarepath-app from Devin)
