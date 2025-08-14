@@ -1,4 +1,3 @@
-// src/lib/trials.ts
 
 export type Trial = {
   nctId: string;
@@ -56,8 +55,7 @@ export async function fetchTrials(opts: {
 }): Promise<Trial[]> {
   const { condition, max = 8 } = opts;
 
-  // TODO: swap this for the real ClinicalTrials.gov fetch.
-  // For now, filter seed data by a loose match on the title.
+  
   const filtered = SEED_TRIALS.filter(t =>
     t.title.toLowerCase().includes(condition.toLowerCase())
   );

@@ -1,5 +1,4 @@
-// Enhanced EligibilityAgent with clinical criteria matching
-// src/agents/enhancedEligibilityAgent.ts
+// Advanced EligibilityAgent 
 
 import { Trial } from '../lib/trials';
 import { ClinicalPatientProfile, EnhancedEligibilityDecision, CriterionResult } from '../types/clinicalProfile';
@@ -15,21 +14,16 @@ export function EnhancedEligibilityAgent(
   
   console.log(`Enhanced EligibilityAgent for ${trial.nctId}`);
   
-  // Process each criterion in the catalog
   for (const criterion of CRITERION_CATALOG) {
-    // Check if this criterion appears in the trial's eligibility text
     const hasPattern = criterion.patterns.some(pattern => pattern.test(eligibilityText));
     
     if (hasPattern) {
-      // Extract the specific requirement from the text
       const extracted = criterion.extractor(eligibilityText);
       
       if (extracted) {
-        // Evaluate patient against this criterion
         const result = criterion.evaluator(extracted, patient);
         criteria.push(result);
         
-        // Track hard failures (exclusion criteria that are met)
         if (result.intent === 'exclude' && result.status === 'hit') {
           hardFailures.push(result);
         }
@@ -37,13 +31,11 @@ export function EnhancedEligibilityAgent(
     }
   }
   
-  // Calculate weighted score
   const score = calculateEligibilityScore(criteria);
   
-  // Determine band based on score and hard failures
   let band: 'High' | 'Medium' | 'Low';
   if (hardFailures.length > 0) {
-    band = 'Low'; // Any hard failure = Low
+    band = 'Low'; 
   } else if (score >= 12) {
     band = 'High';
   } else if (score >= 7) {
@@ -52,11 +44,9 @@ export function EnhancedEligibilityAgent(
     band = 'Low';
   }
   
-  // Generate human-readable reasons and uncertainties
   const reasons = generateReasons(criteria.filter(c => c.status === 'hit'));
   const uncertainties = generateUncertainties(criteria.filter(c => c.status === 'unknown'));
   
-  // Determine the most important follow-up question
   const highestPriorityUnknown = getHighestPriorityUnknown(criteria);
   const followUpQuestion = generateFollowUpQuestion(highestPriorityUnknown);
   
@@ -79,18 +69,17 @@ function calculateEligibilityScore(criteria: CriterionResult[]): number {
   for (const criterion of criteria) {
     if (criterion.intent === 'include') {
       if (criterion.status === 'hit') {
-        score += 2 * criterion.confidence; // Full points for meeting inclusion criteria
+        score += 2 * criterion.confidence; 
       } else if (criterion.status === 'unknown') {
-        score += 1 * criterion.confidence; // Partial points for unknown
+        score += 1 * criterion.confidence; 
       }
-      // miss = 0 points
     } else if (criterion.intent === 'exclude') {
       if (criterion.status === 'miss') {
-        score += 1 * criterion.confidence; // Points for NOT meeting exclusion criteria
+        score += 1 * criterion.confidence; 
       } else if (criterion.status === 'unknown') {
-        score += 0.5 * criterion.confidence; // Small bonus for unknown exclusions
+        score += 0.5 * criterion.confidence; 
       } else if (criterion.status === 'hit') {
-        return -Infinity; // Hard failure - meets an exclusion criterion
+        return -Infinity; 
       }
     }
   }
@@ -101,17 +90,14 @@ function calculateEligibilityScore(criteria: CriterionResult[]): number {
 function generateReasons(hitCriteria: CriterionResult[]): string[] {
   const reasons: string[] = [];
   
-  // Group by type for better readability
   const inclusionHits = hitCriteria.filter(c => c.intent === 'include');
   const exclusionMisses = hitCriteria.filter(c => c.intent === 'exclude' && c.status === 'miss');
   
-  // Add inclusion criteria that were met
-  for (const criterion of inclusionHits.slice(0, 3)) { // Limit to top 3
+  for (const criterion of inclusionHits.slice(0, 3)) { 
     reasons.push(formatReasonText(criterion));
   }
   
-  // Add exclusion criteria that were safely missed
-  for (const criterion of exclusionMisses.slice(0, 2)) { // Limit to top 2
+  for (const criterion of exclusionMisses.slice(0, 2)) { 
     reasons.push(formatReasonText(criterion));
   }
   
@@ -121,14 +107,13 @@ function generateReasons(hitCriteria: CriterionResult[]): string[] {
 function generateUncertainties(unknownCriteria: CriterionResult[]): string[] {
   const uncertainties: string[] = [];
   
-  // Sort by priority (higher priority = more important to resolve)
   const sorted = unknownCriteria.sort((a, b) => {
     const aPriority = CRITERION_CATALOG.find(c => c.id === a.criterion)?.priority || 0;
     const bPriority = CRITERION_CATALOG.find(c => c.id === b.criterion)?.priority || 0;
     return bPriority - aPriority;
   });
   
-  for (const criterion of sorted.slice(0, 3)) { // Limit to top 3
+  for (const criterion of sorted.slice(0, 3)) { 
     uncertainties.push(formatUncertaintyText(criterion));
   }
   
@@ -194,7 +179,6 @@ function generateFollowUpQuestion(highestPriorityUnknown: CriterionResult | null
   }
 }
 
-// Helper function to convert legacy PatientInput to ClinicalPatientProfile
 export function convertLegacyPatientInput(legacy: {
   ageYears?: number;
   genotypeKnown?: "unknown" | "yes" | "no";
@@ -204,19 +188,17 @@ export function convertLegacyPatientInput(legacy: {
     ageYears: legacy.ageYears,
     genotypeKnown: legacy.genotypeKnown,
     priorTherapy: legacy.priorTherapy,
-    diagnosis: "", // Will need to be filled from context
+    diagnosis: "", 
     performance: {},
     labs: {},
     contraindications: []
   };
 }
 
-// Backward compatibility wrapper
 export function EligibilityAgentV2(
   patient: ClinicalPatientProfile | any, 
   trial: Trial
 ): EnhancedEligibilityDecision {
-  // Convert legacy format if needed
   const clinicalProfile: ClinicalPatientProfile = patient.diagnosis !== undefined 
     ? patient as ClinicalPatientProfile
     : convertLegacyPatientInput(patient);

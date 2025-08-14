@@ -1,6 +1,5 @@
 import type { Trial } from '../lib/trials';
 
-// ===== EXISTING TYPES =====
 export type PatientInput = {
   ageYears?: number;
   genotypeKnown?: "unknown" | "yes" | "no";
@@ -14,10 +13,8 @@ export type EligibilityDecision = {
   followUpQuestion?: string;
 }
 
-// ===== NEW IMPORTS FOR ENHANCED FUNCTIONALITY =====
 import { ClinicalPatientProfile, EnhancedEligibilityDecision } from '../types/clinicalProfile';
 
-// ===== EXISTING ELIGIBILITY AGENT (UNCHANGED) =====
 export function EligibilityAgent(patient: PatientInput, trial: Trial): EligibilityDecision {
   let band: "High" | "Medium" | "Low" = "Medium";
   const reasons: string[] = [];
@@ -103,14 +100,12 @@ export function EligibilityAgent(patient: PatientInput, trial: Trial): Eligibili
 
   return {
     band,
-    reasons: reasons.slice(0, 4), // Keep concise
-    uncertainties: uncertainties.slice(0, 3), // Keep concise
+    reasons: reasons.slice(0, 4), 
+    uncertainties: uncertainties.slice(0, 3), 
     followUpQuestion
   };
 }
 
-// ===== ENHANCED ELIGIBILITY AGENT V2 =====
-// Helper function to convert legacy PatientInput to ClinicalPatientProfile
 function convertLegacyPatientInput(legacy: PatientInput): ClinicalPatientProfile {
   return {
     ageYears: legacy.ageYears,
@@ -123,12 +118,10 @@ function convertLegacyPatientInput(legacy: PatientInput): ClinicalPatientProfile
   };
 }
 
-// Simple Enhanced Agent (without criterion catalog for now)
 function SimpleEnhancedEligibilityAgent(
   patient: ClinicalPatientProfile, 
   trial: Trial
 ): EnhancedEligibilityDecision {
-  // For now, use the legacy agent and convert the response
   const legacyPatient: PatientInput = {
     ageYears: patient.ageYears,
     genotypeKnown: patient.genotypeKnown,
@@ -137,11 +130,10 @@ function SimpleEnhancedEligibilityAgent(
   
   const legacyResult = EligibilityAgent(legacyPatient, trial);
   
-  // Convert to enhanced format
   return {
     band: legacyResult.band,
     score: legacyResult.band === 'High' ? 15 : legacyResult.band === 'Medium' ? 10 : 5,
-    criteria: [], // Empty for now
+    criteria: [],
     reasons: legacyResult.reasons,
     uncertainties: legacyResult.uncertainties,
     followUpQuestion: legacyResult.followUpQuestion,
@@ -149,20 +141,16 @@ function SimpleEnhancedEligibilityAgent(
   };
 }
 
-// Main V2 function that can handle both legacy and enhanced profiles
 export function EligibilityAgentV2(
   patient: ClinicalPatientProfile | PatientInput, 
   trial: Trial
 ): EnhancedEligibilityDecision {
-  // Check if it's a clinical profile or legacy input
   const isLegacy = !('diagnosis' in patient);
   
   if (isLegacy) {
-    // Convert legacy to clinical profile
     const clinicalProfile = convertLegacyPatientInput(patient as PatientInput);
     return SimpleEnhancedEligibilityAgent(clinicalProfile, trial);
   } else {
-    // Use enhanced matching
     return SimpleEnhancedEligibilityAgent(patient as ClinicalPatientProfile, trial);
   }
 }

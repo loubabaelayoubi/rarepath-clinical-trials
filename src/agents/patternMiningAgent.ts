@@ -1,4 +1,3 @@
-// src/agents/patternMiningAgent.ts
 // Analyzes patterns across thousands of trials to extract insights
 
 export interface TrialPattern {
@@ -25,6 +24,10 @@ export interface TrialPattern {
       maxAge: number;
       mostCommonRange: [number, number];
     };
+    criteriaPatterns?: Array<{
+      term: string;
+      frequency: number;
+    }>;
   }
   
   export interface ResearchInsight {
@@ -38,20 +41,15 @@ export interface TrialPattern {
   }
   
   export class PatternMiningEngine {
-    private patterns: Map<string, TrialPattern[]> = new Map();
-    
     constructor() {
       this.initializePatternDetectors();
     }
   
     private initializePatternDetectors() {
-      // Initialize various pattern detection algorithms
       console.log('🔬 Initializing Pattern Mining Engine...');
     }
   
-    /**
-     * Main pattern mining function - analyzes massive trial dataset
-     */
+    // Main pattern mining function 
     async minePatterns(condition: string, maxTrials: number = 1000): Promise<{
       eligibilityPatterns: EligibilityPattern[];
       researchInsights: ResearchInsight[];
@@ -59,17 +57,13 @@ export interface TrialPattern {
     }> {
       console.log(`🔬 Mining patterns for "${condition}" across ${maxTrials} trials...`);
       
-      // Step 1: Fetch massive dataset
       const trials = await this.fetchMassiveTrialDataset(condition, maxTrials);
       console.log(`📊 Fetched ${trials.length} trials for analysis`);
       
-      // Step 2: Extract eligibility patterns
       const eligibilityPatterns = this.analyzeEligibilityPatterns(trials);
       
-      // Step 3: Identify research trends and gaps
       const researchInsights = this.identifyResearchInsights(trials);
       
-      // Step 4: Mine cross-trial patterns
       const patterns = this.extractCrossTrialPatterns(trials);
       
       return {
@@ -79,13 +73,9 @@ export interface TrialPattern {
       };
     }
   
-    /**
-     * Fetches large dataset from multiple sources
-     */
     private async fetchMassiveTrialDataset(condition: string, maxTrials: number): Promise<any[]> {
       const allTrials: any[] = [];
       
-      // Fetch from multiple search terms to get comprehensive dataset
       const searchTerms = this.generateSearchTerms(condition);
       
       for (const term of searchTerms) {
@@ -93,35 +83,27 @@ export interface TrialPattern {
           const batch = await this.fetchTrialBatch(term, Math.ceil(maxTrials / searchTerms.length));
           allTrials.push(...batch);
           
-          // Add delay to respect API limits
           await new Promise(resolve => setTimeout(resolve, 100));
         } catch (error) {
           console.warn(`Failed to fetch trials for term: ${term}`, error);
         }
       }
       
-      // Remove duplicates by NCT ID
       const uniqueTrials = this.deduplicateTrials(allTrials);
       
       return uniqueTrials.slice(0, maxTrials);
     }
-  
-    /**
-     * Generates related search terms to cast a wide net
-     */
+    
     private generateSearchTerms(condition: string): string[] {
       const baseTerms = [condition];
       
-      // Add variations and related terms
       const conditionLower = condition.toLowerCase();
       
-      // Common disease variations
       if (conditionLower.includes('disease')) {
         baseTerms.push(condition.replace(/disease/gi, 'disorder'));
         baseTerms.push(condition.replace(/disease/gi, 'syndrome'));
       }
       
-      // Genetic variations
       if (conditionLower.includes('type')) {
         const typeVariations = condition.match(/type\s+[A-Za-z0-9]+/gi);
         if (typeVariations) {
@@ -129,13 +111,12 @@ export interface TrialPattern {
         }
       }
       
-      // Add broader category if it's a specific condition
       if (conditionLower.includes('niemann-pick')) {
         baseTerms.push('lysosomal storage disease');
         baseTerms.push('sphingolipidosis');
       }
       
-      // Add common synonyms (this could be expanded with a comprehensive dictionary)
+      
       const synonymMap: { [key: string]: string[] } = {
         'cancer': ['carcinoma', 'tumor', 'neoplasm', 'malignancy'],
         'diabetes': ['diabetic', 'hyperglycemia'],
@@ -148,12 +129,10 @@ export interface TrialPattern {
         }
       }
       
-      return [...new Set(baseTerms)]; // Remove duplicates
+      return [...new Set(baseTerms)]; 
     }
   
-    /**
-     * Fetches a batch of trials for a specific search term
-     */
+    
     private async fetchTrialBatch(searchTerm: string, batchSize: number): Promise<any[]> {
       const params = new URLSearchParams();
       params.set("format", "json");
@@ -171,9 +150,7 @@ export interface TrialPattern {
       return data?.studies || [];
     }
   
-    /**
-     * Removes duplicate trials based on NCT ID
-     */
+    
     private deduplicateTrials(trials: any[]): any[] {
       const seen = new Set();
       return trials.filter(trial => {
@@ -184,24 +161,17 @@ export interface TrialPattern {
       });
     }
   
-    /**
-     * Analyzes eligibility patterns across trials
-     */
     private analyzeEligibilityPatterns(trials: any[]): EligibilityPattern[] {
       const patterns: EligibilityPattern[] = [];
       
-      // Extract eligibility criteria from all trials
       const allCriteria = trials
         .map(t => t?.protocolSection?.eligibilityModule?.eligibilityCriteria)
         .filter(Boolean);
       
-      // Analyze age patterns
       const agePattern = this.analyzeAgePatterns(trials);
       
-      // Analyze genetic requirements
       const geneticPattern = this.analyzeGeneticRequirements(allCriteria);
       
-      // Analyze common inclusion/exclusion criteria
       const criteriaPatterns = this.analyzeCriteriaPatterns(allCriteria);
       
       patterns.push({
@@ -210,15 +180,13 @@ export interface TrialPattern {
         totalTrials: trials.length,
         associatedOutcomes: [],
         agePatterns: agePattern,
-        geneticRequirements: geneticPattern
+        geneticRequirements: geneticPattern,
+        criteriaPatterns: criteriaPatterns
       });
       
       return patterns;
     }
   
-    /**
-     * Analyzes age patterns across trials
-     */
     private analyzeAgePatterns(trials: any[]): any {
       const ages = trials
         .map(t => ({
@@ -237,21 +205,13 @@ export interface TrialPattern {
         mostCommonRange: this.findMostCommonAgeRange(ages) as [number, number]
       };
     }
-  
-    /**
-     * Parses age string to number
-     */
     private parseAge(ageStr: string): number | null {
       if (!ageStr) return null;
       const match = ageStr.match(/(\d+)/);
       return match ? parseInt(match[1]) : null;
     }
   
-    /**
-     * Finds the most common age range
-     */
     private findMostCommonAgeRange(ages: any[]): [number, number] {
-      // Simple implementation - could be more sophisticated
       const validRanges = ages.filter(a => a.min !== null && a.max !== null);
       if (validRanges.length === 0) return [0, 100];
       
@@ -261,9 +221,6 @@ export interface TrialPattern {
       return [Math.round(avgMin), Math.round(avgMax)];
     }
   
-    /**
-     * Analyzes genetic requirements across trials
-     */
     private analyzeGeneticRequirements(criteria: string[]): any {
       const geneticTerms = ['genetic', 'mutation', 'variant', 'genotype', 'molecular', 'confirmed diagnosis'];
       
@@ -273,12 +230,10 @@ export interface TrialPattern {
       criteria.forEach(criterion => {
         const lowerCriterion = criterion.toLowerCase();
         
-        // Check if genetic confirmation is required
         if (geneticTerms.some(term => lowerCriterion.includes(term))) {
           requiredCount++;
         }
         
-        // Extract specific mutations (simple pattern matching)
         const mutationMatches = criterion.match(/[A-Z]\d+[A-Z]/g);
         if (mutationMatches) {
           specificMutations.push(...mutationMatches);
@@ -286,17 +241,12 @@ export interface TrialPattern {
       });
       
       return {
-        required: requiredCount > criteria.length * 0.3, // If >30% require genetic confirmation
+        required: requiredCount > criteria.length * 0.3, // if >30% require genetic confirmation
         specificMutations: [...new Set(specificMutations)],
         frequency: requiredCount / criteria.length
       };
     }
-  
-    /**
-     * Analyzes common criteria patterns
-     */
-    private analyzeCriteriaPatterns(criteria: string[]): any {
-      // This could be much more sophisticated with NLP
+    private analyzeCriteriaPatterns(criteria: string[]): Array<{ term: string; frequency: number }> {
       const commonTerms = [
         'performance status', 'prior therapy', 'organ function', 
         'laboratory values', 'informed consent', 'life expectancy'
@@ -308,30 +258,21 @@ export interface TrialPattern {
       }));
     }
   
-    /**
-     * Identifies research insights and trends
-     */
     private identifyResearchInsights(trials: any[]): ResearchInsight[] {
       const insights: ResearchInsight[] = [];
       
-      // Analyze trial phases
       const phaseInsight = this.analyzeTrialPhases(trials);
       if (phaseInsight) insights.push(phaseInsight);
       
-      // Analyze geographic distribution
       const geoInsight = this.analyzeGeographicPatterns(trials);
       if (geoInsight) insights.push(geoInsight);
       
-      // Analyze sponsor patterns
       const sponsorInsight = this.analyzeSponsorPatterns(trials);
       if (sponsorInsight) insights.push(sponsorInsight);
       
       return insights;
     }
   
-    /**
-     * Analyzes trial phase distribution
-     */
     private analyzeTrialPhases(trials: any[]): ResearchInsight | null {
       const phases = trials
         .map(t => t?.protocolSection?.designModule?.phases)
@@ -360,10 +301,7 @@ export interface TrialPattern {
       
       return null;
     }
-  
-    /**
-     * Analyzes geographic distribution patterns
-     */
+
     private analyzeGeographicPatterns(trials: any[]): ResearchInsight | null {
       const countries = trials
         .flatMap(t => t?.protocolSection?.contactsLocationsModule?.locations || [])
@@ -394,9 +332,7 @@ export interface TrialPattern {
       return null;
     }
   
-    /**
-     * Analyzes sponsor patterns
-     */
+   
     private analyzeSponsorPatterns(trials: any[]): ResearchInsight | null {
       const sponsors = trials
         .map(t => t?.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.name)
@@ -432,32 +368,23 @@ export interface TrialPattern {
       return null;
     }
   
-    /**
-     * Extracts cross-trial patterns
-     */
     private extractCrossTrialPatterns(trials: any[]): TrialPattern[] {
       const patterns: TrialPattern[] = [];
       
-      // Pattern: Common eligibility requirements
       const eligibilityPattern = this.findCommonEligibilityPatterns(trials);
       if (eligibilityPattern) patterns.push(eligibilityPattern);
       
-      // Pattern: Trial design similarities
       const designPattern = this.findDesignPatterns(trials);
       if (designPattern) patterns.push(designPattern);
       
       return patterns;
     }
   
-    /**
-     * Finds common eligibility patterns
-     */
     private findCommonEligibilityPatterns(trials: any[]): TrialPattern | null {
       const criteria = trials
         .map(t => t?.protocolSection?.eligibilityModule?.eligibilityCriteria)
         .filter(Boolean);
       
-      // Simple pattern detection - could be much more sophisticated
       const geneticRequirementCount = criteria.filter(c => 
         c.toLowerCase().includes('genetic') || c.toLowerCase().includes('molecular')
       ).length;
@@ -476,9 +403,6 @@ export interface TrialPattern {
       return null;
     }
   
-    /**
-     * Finds trial design patterns
-     */
     private findDesignPatterns(trials: any[]): TrialPattern | null {
       const interventionTypes = trials
         .flatMap(t => t?.protocolSection?.armsInterventionsModule?.interventions || [])

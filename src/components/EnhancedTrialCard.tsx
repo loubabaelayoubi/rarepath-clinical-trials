@@ -1,5 +1,4 @@
-// Enhanced trial result card showing detailed clinical matching
-// src/components/EnhancedTrialCard.tsx
+// Advanced trial result card for detailed clinical matching
 
 import React, { useState } from 'react';
 import { Trial } from '../lib/trials';
@@ -19,10 +18,10 @@ import {
   Heart,
   AlertTriangle,
   User,
-  BookOpen  // ADD THIS IMPORT
+  BookOpen  
 } from 'lucide-react';
 
-// ADD PUBMED ARTICLE INTERFACE
+
 interface PubMedArticle {
   pmid: string;
   title: string;
@@ -33,18 +32,16 @@ interface PubMedArticle {
   url: string;
 }
 
-// UPDATED INTERFACE WITH RESEARCH CONTEXT
 interface EnhancedTrialCardProps {
   trial: Trial;
   eligibility: EnhancedEligibilityDecision;
   explanation: string;
-  researchContext?: PubMedArticle[];  // ADD THIS LINE
+  researchContext?: PubMedArticle[];  
   onSave?: (trial: Trial) => void;
   isSaved?: boolean;
   onEmailDraft?: (trial: Trial) => void;
 }
 
-// ADD RESEARCH INSIGHTS COMPONENT
 const ResearchInsights: React.FC<{
   articles: PubMedArticle[];
   condition: string;
@@ -112,18 +109,17 @@ const ResearchInsights: React.FC<{
   );
 };
 
-// UPDATED COMPONENT WITH RESEARCH CONTEXT
 export const EnhancedTrialCard: React.FC<EnhancedTrialCardProps> = ({
   trial,
   eligibility,
   explanation,
-  researchContext,  // ADD THIS PARAMETER
+  researchContext,  
   onSave,
   isSaved = false,
   onEmailDraft
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<'summary' | 'criteria' | 'details' | 'research'>('summary');  // ADD 'research' TAB
+  const [activeTab, setActiveTab] = useState<'summary' | 'criteria' | 'details' | 'research'>('summary'); 
 
   const getBandColor = (band: string) => {
     switch (band) {

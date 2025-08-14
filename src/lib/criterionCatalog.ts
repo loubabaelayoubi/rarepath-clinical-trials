@@ -1,5 +1,4 @@
-// Clinical criteria catalog with regex extractors and evaluators
-// src/lib/criterionCatalog.ts
+// Clinical catalog with regex extractors + evaluators
 
 import { ClinicalPatientProfile, CriterionResult } from '../types/clinicalProfile';
 
@@ -7,21 +6,20 @@ export interface CriterionExtractor {
   id: string;
   name: string;
   intent: 'include' | 'exclude';
-  patterns: RegExp[]; // Regex patterns to find this criterion in eligibility text
-  extractor: (text: string) => ExtractedValue | null; // Extract the threshold/requirement
+  patterns: RegExp[]; 
+  extractor: (text: string) => ExtractedValue | null; 
   evaluator: (extracted: ExtractedValue, patient: ClinicalPatientProfile) => CriterionResult;
-  priority: number; // Higher priority questions are asked first when unknown
+  priority: number; 
 }
 
 interface ExtractedValue {
-  raw: string; // Original text matched
-  value?: number | string; // Parsed value
+  raw: string; 
+  value?: number | string; 
   operator?: '>' | '>=' | '<' | '<=' | '=' | 'between';
   unit?: string;
   range?: [number, number];
 }
 
-// Age criterion
 const AgeCriterion: CriterionExtractor = {
   id: 'age',
   name: 'Age Requirements',
@@ -100,7 +98,6 @@ const AgeCriterion: CriterionExtractor = {
   priority: 10
 };
 
-// Genetic confirmation
 const GeneticCriterion: CriterionExtractor = {
   id: 'genetic',
   name: 'Genetic Confirmation',
@@ -165,7 +162,6 @@ const GeneticCriterion: CriterionExtractor = {
   priority: 9
 };
 
-// Prior therapy exclusion
 const PriorTherapyExclusionCriterion: CriterionExtractor = {
   id: 'prior_therapy_exclusion',
   name: 'Prior Therapy Exclusion',
@@ -201,7 +197,7 @@ const PriorTherapyExclusionCriterion: CriterionExtractor = {
       return {
         intent: 'exclude',
         criterion: 'prior_therapy_exclusion',
-        status: 'hit', // This is a HIT on an exclusion = bad
+        status: 'hit', 
         confidence: 0.8,
         extractedValue: extracted.raw,
         patientValue: 'has prior therapy',
@@ -211,7 +207,7 @@ const PriorTherapyExclusionCriterion: CriterionExtractor = {
       return {
         intent: 'exclude',
         criterion: 'prior_therapy_exclusion',
-        status: 'miss', // MISS on exclusion = good
+        status: 'miss', 
         confidence: 0.9,
         extractedValue: extracted.raw,
         patientValue: 'treatment naive',
@@ -232,19 +228,17 @@ const PriorTherapyExclusionCriterion: CriterionExtractor = {
   priority: 8
 };
 
-// Export the catalog
 export const CRITERION_CATALOG: CriterionExtractor[] = [
   AgeCriterion,
   GeneticCriterion,
   PriorTherapyExclusionCriterion,
 ];
 
-// Helper function to get highest priority unknown criterion for follow-up questions
 export function getHighestPriorityUnknown(results: CriterionResult[]): CriterionResult | null {
   const unknowns = results.filter(r => r.status === 'unknown');
   if (unknowns.length === 0) return null;
   
-  // Find the criterion with highest priority
+
   let highest = unknowns[0];
   let highestPriority = -1;
   

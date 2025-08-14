@@ -1,101 +1,82 @@
-// Enhanced clinical patient profile with comprehensive medical data structure
-// src/types/clinicalProfile.ts
 
 export interface ClinicalPatientProfile {
-    // Demographics
     ageYears?: number;
     sexAtBirth?: 'male' | 'female' | 'unknown';
     
-    // Diagnosis
-    diagnosis: string; // free text primary diagnosis
+    diagnosis: string; 
     diagnosisCodes?: {
       icd10?: string[];
-      orpha?: string[]; // ORPHA codes for rare diseases
-      omim?: string[];  // OMIM codes for genetic conditions
+      orpha?: string[]; 
+      omim?: string[]; 
     };
-    gene?: string; // mutated gene
-    variantZygosity?: 'heterozygous' | 'homozygous' | 'compound_heterozygous' | 'unknown';
+    gene?: string; 
+    variantZygosity?: 'heterozygous' | 'homozygous' | 'compound_heterozygous' | 'hemizygous' | 'unknown';
     diseaseStage?: 'early' | 'intermediate' | 'advanced' | 'unknown';
     
-    // Performance Status
     performance?: {
-      ECOG?: 0 | 1 | 2 | 3 | 4; // Eastern Cooperative Oncology Group
-      Karnofsky?: number; // 0-100 scale
+      ECOG?: 0 | 1 | 2 | 3 | 4; 
+      Karnofsky?: number; 
     };
     
-    // Prior Therapy & Washout
-    linesOfTherapy?: number; // number of prior treatment lines
-    radiotherapyWithinDays?: number; // days since last radiation
-    washoutDays?: number; // days since last systemic therapy
-    priorTherapy?: 'unknown' | 'yes' | 'no'; // backward compatibility
+    linesOfTherapy?: number; 
+    radiotherapyWithinDays?: number; 
+    washoutDays?: number; 
+    priorTherapy?: 'unknown' | 'yes' | 'no'; 
     
-    // Reproductive Status
     pregnant?: 'yes' | 'no' | 'unknown';
     lactating?: 'yes' | 'no' | 'unknown';
     contraception?: 'adequate' | 'inadequate' | 'not_applicable' | 'unknown';
     
-    // Laboratory Values & Organ Function
     labs?: {
-      // Hematology
-      anc?: number; // Absolute neutrophil count (x10^9/L)
-      platelets?: number; // (x10^9/L)
-      hemoglobin?: number; // (g/dL)
+      anc?: number; 
+      platelets?: number; 
+      hemoglobin?: number; 
       
-      // Renal Function
-      creatinineCl?: number; // Creatinine clearance (mL/min)
-      eGFR?: number; // Estimated GFR (mL/min/1.73m²)
+      creatinineCl?: number; 
+      eGFR?: number; 
       
-      // Hepatic Function
-      ast?: number; // AST (U/L)
-      alt?: number; // ALT (U/L)
-      bilirubin?: number; // Total bilirubin (mg/dL)
-      inr?: number; // International normalized ratio
-      albumin?: number; // (g/dL)
+      ast?: number; 
+      alt?: number; 
+      bilirubin?: number;
+      inr?: number; 
+      albumin?: number; 
       
-      // Cardiac Function
-      lvefPct?: number; // Left ventricular ejection fraction (%)
-      qtcF?: number; // QTcF interval (ms)
+      lvefPct?: number; 
+      qtcF?: number;
     };
     
-    // Infections
-    hbv?: 'positive' | 'negative' | 'unknown'; // Hepatitis B
-    hcv?: 'positive' | 'negative' | 'unknown'; // Hepatitis C
-    hiv?: 'positive' | 'negative' | 'unknown'; // HIV
     
-    // CNS & Comorbidities
-    cnsMets?: 'yes' | 'no' | 'unknown'; // Central nervous system metastases
+    hbv?: 'positive' | 'negative' | 'unknown'; 
+    hcv?: 'positive' | 'negative' | 'unknown'; 
+    hiv?: 'positive' | 'negative' | 'unknown'; 
+    
+    cnsMets?: 'yes' | 'no' | 'unknown'; 
     seizures?: 'yes' | 'no' | 'unknown';
     
-    // Concomitant Medications
-    strongCYP3A?: 'yes' | 'no' | 'unknown'; // Strong CYP3A inhibitors/inducers
+    strongCYP3A?: 'yes' | 'no' | 'unknown'; 
     anticoagulants?: 'yes' | 'no' | 'unknown';
-    qtProlonging?: 'yes' | 'no' | 'unknown'; // QT-prolonging medications
+    qtProlonging?: 'yes' | 'no' | 'unknown'; 
     
-    // Free-text contraindications for unusual cases
     contraindications?: string[];
-    
-    // Legacy fields for backward compatibility
     genotypeKnown?: 'unknown' | 'yes' | 'no';
   }
   
-  // Criterion evaluation result
   export interface CriterionResult {
     intent: 'include' | 'exclude';
-    criterion: string; // e.g., "age", "ECOG", "ANC"
+    criterion: string; 
     status: 'hit' | 'miss' | 'unknown';
-    confidence: number; // 0-1
-    extractedValue?: string; // What was found in the trial text
-    patientValue?: any; // Patient's corresponding value
-    reason: string; // Human readable explanation
+    confidence: number; 
+    extractedValue?: string; 
+    patientValue?: any; 
+    reason: string; 
   }
   
-  // Enhanced eligibility decision with per-criterion breakdown
   export interface EnhancedEligibilityDecision {
     band: 'High' | 'Medium' | 'Low';
-    score: number; // Calculated weighted score
-    criteria: CriterionResult[]; // Per-criterion evaluation
+    score: number; 
+    criteria: CriterionResult[]; 
     reasons: string[];
     uncertainties: string[];
     followUpQuestion?: string;
-    hardFailures: CriterionResult[]; // Exclusion criteria that were met
+    hardFailures: CriterionResult[]; 
   }

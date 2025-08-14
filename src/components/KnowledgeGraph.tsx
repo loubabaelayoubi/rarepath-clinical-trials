@@ -1,16 +1,17 @@
-// src/components/KnowledgeGraph.tsx
+// KnowledgeGraph
+
 import React, { useEffect, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { Trial } from '../lib/trials'
 
 type NodeType = 'trial' | 'institution' | 'researcher' | 'intervention'
 type LinkType =
-  | 'conducts'              // trial -> institution
-  | 'studies'               // trial -> intervention
-  | 'investigates'          // researcher -> trial
-  | 'shares-institution'    // trial <-> trial (shared institution)
-  | 'shares-intervention'   // trial <-> trial (shared intervention)
-  | 'shares-both'           // trial <-> trial (both)
+  | 'conducts'                
+  | 'studies'                 
+  | 'investigates'          
+  | 'shares-institution'    
+  | 'shares-intervention'   
+  | 'shares-both'           
 
 interface Node {
   id: string
@@ -71,7 +72,6 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
       pairTrialsBySharedIntervention: true,
     })
 
-    // update stats
     setStats({
       trials: nodes.filter(n => n.type === 'trial').length,
       institutions: nodes.filter(n => n.type === 'institution').length,
@@ -79,13 +79,11 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
       connections: links.length,
     })
 
-    // SVG + zoom
     const svg = root.attr('width', width).attr('height', height).attr('viewBox', [0, 0, width, height] as any)
     const g = svg.append('g')
     const zoom = d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.1, 4]).on('zoom', (e) => g.attr('transform', e.transform as any))
     svg.call(zoom as any)
 
-    // simulation
     const simulation = d3
       .forceSimulation<Node>(nodes)
       .force('link', d3.forceLink<Node, Link>(links).id(d => d.id).distance(linkDistance).strength(d => d.strength ?? 0.65))
@@ -93,7 +91,6 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
       .force('center', d3.forceCenter(width / 2, height / 2))
       .force('collision', d3.forceCollide().radius(28))
 
-    // defs (gradients)
     const defs = svg.append('defs')
     const linkGradients = defs
       .selectAll('linearGradient')
@@ -106,7 +103,6 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
     linkGradients.append('stop').attr('offset', '0%').attr('stop-color', (d: any) => getLinkColor(d.type)).attr('stop-opacity', 0.9)
     linkGradients.append('stop').attr('offset', '100%').attr('stop-color', (d: any) => getLinkColor(d.type)).attr('stop-opacity', 0.2)
 
-    // links
     const link = g
       .append('g')
       .attr('class', 'links')
@@ -129,10 +125,8 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
         setSelectedNode(null)
       })
 
-    // quick native tooltip
     link.append('title').text((d) => linkTooltip(d))
 
-    // nodes
     const nodeGroup = g
       .append('g')
       .attr('class', 'nodes')
@@ -264,7 +258,6 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
 
 export default KnowledgeGraph
 
-// ---------- little UI pieces ----------
 function MetricCard({
   value,
   label,
@@ -326,7 +319,6 @@ function LinkDetails({ link }: { link: Link }) {
   )
 }
 
-// ---------- graph helpers ----------
 function getNodeRadius(type: NodeType): number {
   switch (type) {
     case 'trial': return 18
@@ -338,21 +330,21 @@ function getNodeRadius(type: NodeType): number {
 }
 function getNodeColor(type: NodeType): string {
   switch (type) {
-    case 'trial': return '#2563EB'         // blue-600
-    case 'institution': return '#059669'   // emerald-600
-    case 'researcher': return '#7C3AED'    // violet-600
-    case 'intervention': return '#EA580C'  // orange-600
+    case 'trial': return '#2563EB'         
+    case 'institution': return '#059669'   
+    case 'researcher': return '#7C3AED'    
+    case 'intervention': return '#EA580C'  
     default: return '#6B7280'
   }
 }
 function getLinkColor(type: LinkType): string {
   switch (type) {
-    case 'conducts': return '#10B981'            // green
-    case 'studies': return '#3B82F6'             // blue
-    case 'investigates': return '#F59E0B'        // amber
-    case 'shares-institution': return '#8B5CF6'  // violet
-    case 'shares-intervention': return '#EC4899' // rose
-    case 'shares-both': return '#06B6D4'         // cyan
+    case 'conducts': return '#10B981'            
+    case 'studies': return '#3B82F6'             
+    case 'investigates': return '#F59E0B'        
+    case 'shares-institution': return '#8B5CF6'  
+    case 'shares-intervention': return '#EC4899' 
+    case 'shares-both': return '#06B6D4'         
     default: return '#9CA3AF'
   }
 }
@@ -400,13 +392,7 @@ function setSelectedLinkPreviewStyles(el: SVGLineElement, hover: boolean) {
     })
 }
 
-/**
- * Build graph:
- *  - trial -> institution (locations)
- *  - trial -> intervention
- *  - (optional) researcher -> trial (if PI present)
- *  - trial <-> trial for shared institution/intervention (merged reasons)
- */
+
 function generateGraphData(
   trials: Trial[],
   opts: { pairTrialsBySharedInstitution?: boolean; pairTrialsBySharedIntervention?: boolean } = {},
@@ -419,7 +405,6 @@ function generateGraphData(
     return nodesMap.get(id)!
   }
 
-  // Pair reasons (to merge multi-reasons into a single trial<->trial edge)
   const pairReasons = new Map<
     string,
     { a: string; b: string; institutions: Set<string>; interventions: Set<string> }
@@ -448,7 +433,6 @@ function generateGraphData(
     const trialId = getTrialId(t, i)
     const trialNode = addNode(`trial:${trialId}`, 'trial', getTrialTitle(t, i), raw)
 
-    // Institutions from locations
     const locs = Array.isArray(t?.locations) ? t.locations : []
     const seenInst = new Set<string>()
     for (const loc of locs) {
@@ -467,7 +451,6 @@ function generateGraphData(
       }
     }
 
-    // Interventions
     const interventionNames: string[] =
       t?.interventionNames ||
       (Array.isArray(t?.interventions) ? t.interventions.map((iv: any) => iv?.name).filter(Boolean) : []) ||
@@ -485,7 +468,6 @@ function generateGraphData(
       }
     }
 
-    // Researcher / PI (optional)
     const pi = t?.principalInvestigator || t?.overallOfficial?.[0]?.name || t?.contacts?.overallOfficial?.name || null
     if (pi) {
       const piNode = addNode(`pi:${pi}`, 'researcher', pi)
@@ -493,7 +475,6 @@ function generateGraphData(
     }
   })
 
-  // Pair trials by shared institutions (all pairs)
   for (const [instId, trSet] of instToTrials.entries()) {
     const name = instId.slice('inst:'.length)
     const arr = Array.from(trSet)
@@ -503,7 +484,6 @@ function generateGraphData(
       }
     }
   }
-  // Pair trials by shared interventions (all pairs)
   for (const [ivId, trSet] of ivToTrials.entries()) {
     const name = ivId.slice('iv:'.length)
     const arr = Array.from(trSet)
@@ -514,7 +494,6 @@ function generateGraphData(
     }
   }
 
-  // Emit one merged link per pair with meta reasons
   for (const { a, b, institutions, interventions } of pairReasons.values()) {
     const reasons: LinkMetaReason[] = [
       ...Array.from(institutions).map(v => ({ kind: 'institution' as const, value: v })),
@@ -526,14 +505,13 @@ function generateGraphData(
         : institutions.size
         ? 'shares-institution'
         : 'shares-intervention'
-    const strength = 0.25 + Math.min(0.35, (reasons.length - 1) * 0.05) // slightly stronger with more shared items
+    const strength = 0.25 + Math.min(0.35, (reasons.length - 1) * 0.05) 
     links.push({ source: a, target: b, type, strength, meta: { reasons } })
   }
 
   return { nodes: Array.from(nodesMap.values()), links }
 }
 
-// d3 drag handlers
 function dragstarted(event: any, d: Node) {
   if (!event.active) (event.subject?.simulation ?? null)?.alphaTarget?.(0.3)?.restart?.()
   d.fx = d.x
@@ -549,7 +527,6 @@ function dragended(event: any, d: Node) {
   d.fy = null
 }
 
-// Small helpers
 function linkTooltip(d: Link): string {
   const s = typeof d.source === 'string' ? d.source : (d.source as Node).name
   const t = typeof d.target === 'string' ? d.target : (d.target as Node).name

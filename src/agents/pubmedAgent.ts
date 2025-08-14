@@ -1,5 +1,4 @@
-// PubMed Research Agent for RarePath
-// src/agents/pubmedAgent.ts
+// PubMed Agent for RarePath
 
 import { 
     searchPubMedByCondition, 
@@ -22,16 +21,13 @@ import {
     studyTypes: Record<string, number>;
     topJournals: Array<{ journal: string; count: number }>;
     publicationTrend: Array<{ year: string; count: number }>;
-    outcomeTrials: string[]; // NCT IDs with published outcomes
+    outcomeTrials: string[]; 
     leadingInvestigators: Array<{ name: string; count: number }>;
   }
   
   export class PubMedAgent {
     private cache: Map<string, any> = new Map();
     
-    /**
-     * Search for research publications related to a condition
-     */
     async searchResearchByCondition(
       condition: string, 
       maxResults: number = 20
@@ -46,16 +42,12 @@ import {
       console.log(`PubMedAgent searching for: "${condition}"`);
       const result = await searchPubMedByCondition(condition, maxResults);
       
-      // Cache for 5 minutes
       this.cache.set(cacheKey, result);
       setTimeout(() => this.cache.delete(cacheKey), 5 * 60 * 1000);
       
       return result;
     }
     
-    /**
-     * Enrich trials with publication data
-     */
     async enrichTrialsWithPublications(trials: Trial[]): Promise<TrialWithPublications[]> {
       console.log(`Enriching ${trials.length} trials with publication data...`);
       
@@ -77,20 +69,15 @@ import {
       });
     }
     
-    /**
-     * Generate research insights from publications
-     */
     generateResearchInsights(articles: PubMedArticle[]): ResearchInsights {
       console.log(`Generating research insights from ${articles.length} articles`);
       
-      // Study types analysis
       const studyTypes: Record<string, number> = {};
       articles.forEach(article => {
         const type = article.studyType || 'Unknown';
         studyTypes[type] = (studyTypes[type] || 0) + 1;
       });
       
-      // Top journals analysis
       const journalCounts: Record<string, number> = {};
       articles.forEach(article => {
         if (article.journal) {
@@ -103,7 +90,6 @@ import {
         .slice(0, 10)
         .map(([journal, count]) => ({ journal, count }));
       
-      // Publication trend by year
       const yearCounts: Record<string, number> = {};
       articles.forEach(article => {
         const year = article.publishDate.split('-')[0];
@@ -116,14 +102,12 @@ import {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([year, count]) => ({ year, count }));
       
-      // Trials with published outcomes
       const outcomeTrials = [...new Set(
         articles
           .filter(article => this.isOutcomePublication(article))
           .flatMap(article => article.nctIds)
       )];
       
-      // Leading investigators (authors)
       const authorCounts: Record<string, number> = {};
       articles.forEach(article => {
         article.authors.forEach(author => {
@@ -148,23 +132,20 @@ import {
       };
     }
     
-    /**
-     * Find similar trials based on publication patterns
-     */
+
     async findSimilarTrials(
       targetCondition: string, 
       publications: PubMedArticle[]
     ): Promise<string[]> {
-      // Extract keywords from publications
       const keywords = this.extractKeywords(publications);
       
-      // Search for trials with similar keywords
+      const searchQuery = [targetCondition, ...keywords.slice(0, 2)].join(' ');
+      
       const searchResults = await this.searchResearchByCondition(
-        keywords.slice(0, 3).join(' '), 
+        searchQuery, 
         50
       );
       
-      // Extract NCT IDs from similar publications
       const similarNCTIds = [...new Set(
         searchResults.articles.flatMap(article => article.nctIds)
       )];
@@ -172,9 +153,6 @@ import {
       return similarNCTIds;
     }
     
-    /**
-     * Get publication summary for a specific trial
-     */
     async getTrialPublicationSummary(nctId: string): Promise<{
       publications: PubMedArticle[];
       summary: string;
@@ -194,8 +172,6 @@ import {
         outcomeStatus
       };
     }
-    
-    // Private helper methods
     
     private hasOutcomePublications(publications: PubMedArticle[]): boolean {
       return publications.some(pub => this.isOutcomePublication(pub));
@@ -226,7 +202,6 @@ import {
         .join(' ')
         .toLowerCase();
       
-      // Simple keyword extraction (could be enhanced with NLP)
       const commonWords = new Set([
         'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
         'by', 'is', 'was', 'are', 'were', 'be', 'been', 'have', 'has', 'had',
@@ -274,5 +249,4 @@ import {
     }
   }
   
-  // Export singleton instance
   export const pubmedAgent = new PubMedAgent();

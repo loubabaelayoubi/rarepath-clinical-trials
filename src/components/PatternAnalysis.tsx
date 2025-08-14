@@ -1,7 +1,6 @@
-// Fixed Enhanced PatternAnalysis with PubMed Research Trends
-// src/components/PatternAnalysis.tsx
+// PatternAnalysis with PubMed Research Trends
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Brain, TrendingUp, Users, MapPin, Clock, AlertTriangle, CheckCircle, Info, BookOpen, BarChart3 } from 'lucide-react';
 import { PatternMiningEngine, TrialPattern, ResearchInsight, EligibilityPattern } from '../agents/patternMiningAgent';
 import { pubmedAgent } from '../agents/pubmedAgent';
@@ -11,7 +10,6 @@ interface PatternAnalysisProps {
   onAnalysisComplete?: (insights: any) => void;
 }
 
-// Research Trends Interface
 interface ResearchTrends {
   totalPublications: number;
   recentGrowth: number;
@@ -31,7 +29,6 @@ export function PatternAnalysis({ condition, onAnalysisComplete }: PatternAnalys
   } | null>(null);
   const [progress, setProgress] = useState('');
 
-  // Helper functions for research analysis
   const analyzePublicationYears = (articles: any[]) => {
     const yearCounts: Record<string, number> = {};
     
@@ -96,7 +93,6 @@ export function PatternAnalysis({ condition, onAnalysisComplete }: PatternAnalys
     return 'stable';
   };
 
-  // Function to analyze PubMed research trends
   const analyzeResearchTrends = async (condition: string): Promise<ResearchTrends> => {
     console.log('🔬 Analyzing PubMed research trends...');
     
@@ -115,16 +111,12 @@ export function PatternAnalysis({ condition, onAnalysisComplete }: PatternAnalys
         };
       }
 
-      // Analyze publication years
       const publicationsByYear = analyzePublicationYears(pubmedResult.articles);
       
-      // Calculate recent growth (last 2 years vs previous 2 years)
       const recentGrowth = calculateRecentGrowth(publicationsByYear);
       
-      // Extract keywords from titles and abstracts
       const topKeywords = extractTopKeywords(pubmedResult.articles);
       
-      // Determine research momentum
       const researchMomentum = determineResearchMomentum(recentGrowth);
       
       return {
@@ -148,7 +140,6 @@ export function PatternAnalysis({ condition, onAnalysisComplete }: PatternAnalys
     }
   };
 
-  // Enhanced analysis function
   const runPatternAnalysis = async () => {
     if (!condition.trim()) return;
     
@@ -161,7 +152,6 @@ export function PatternAnalysis({ condition, onAnalysisComplete }: PatternAnalys
       setProgress('Fetching comprehensive trial dataset...');
       const trialResults = await engine.minePatterns(condition, 500);
       
-      // Add PubMed research trends analysis
       setProgress('Analyzing PubMed research trends...');
       const researchTrends = await analyzeResearchTrends(condition);
       
@@ -193,7 +183,6 @@ export function PatternAnalysis({ condition, onAnalysisComplete }: PatternAnalys
     }
   };
 
-  // Fixed: Use proper CSS classes instead of dynamic ones
   const getInsightStyles = (category: string) => {
     switch (category) {
       case 'trend': return {

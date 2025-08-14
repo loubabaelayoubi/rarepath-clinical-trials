@@ -1,5 +1,4 @@
-// watchlistAgent.ts
-// Client-side save/watchlist/alerts (localStorage) + polling CT.gov v2 via Vite proxy (/ctgov2)
+// watchlistAgent
 
 import type { Trial } from '../lib/trials'
 
@@ -26,7 +25,6 @@ export interface WatchEvent {
 const SAVED_KEY = 'rarepath_saved_trials'
 const ALERTS_KEY = 'rarepath_alerts'
 
-// ---------- persistence ----------
 export function getSavedTrials(): SavedTrial[] {
   try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]') } catch { return [] }
 }
@@ -69,7 +67,6 @@ export function toggleSave(trial: Trial): boolean {
   saveTrial(trial); return true
 }
 
-// ---------- hashing ----------
 export function computeTrialHash(input: { status?: string; locations?: string[]; eligibilityText?: string }): string {
   const key = JSON.stringify({
     s: input.status?.toLowerCase() || '',
@@ -80,7 +77,6 @@ export function computeTrialHash(input: { status?: string; locations?: string[];
   return String(h)
 }
 
-// ---------- CT.gov v2 fetcher ----------
 async function fetchTrialsByIds(nctIds: string[]) {
   if (!nctIds.length) return []
   const fields = ['NCTId','BriefTitle','OverallStatus','EligibilityCriteria','LocationFacility','Condition','Phase'].join(',')
@@ -102,7 +98,6 @@ async function fetchTrialsByIds(nctIds: string[]) {
   })
 }
 
-// ---------- watcher ----------
 export async function checkSavedTrials({ state }: { state?: string } = {}) {
   const saved = getSavedTrials()
   if (!saved.length) return [] as WatchEvent[]

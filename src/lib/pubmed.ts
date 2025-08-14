@@ -1,5 +1,4 @@
-// PubMed API integration for RarePath
-// src/lib/pubmed.ts
+// PubMed API 
 
 export interface PubMedArticle {
     pmid: string;
@@ -9,8 +8,8 @@ export interface PubMedArticle {
     publishDate: string;
     abstract: string;
     doi?: string;
-    nctIds: string[]; // Extracted NCT IDs from abstract/title
-    studyType?: string; // Clinical trial, observational, etc.
+    nctIds: string[]; 
+    studyType?: string; 
     url: string;
   }
   
@@ -20,12 +19,10 @@ export interface PubMedArticle {
     query: string;
   }
   
-  // PubMed E-utilities base URLs
   const PUBMED_BASE_URL = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
   const ESEARCH_URL = `${PUBMED_BASE_URL}/esearch.fcgi`;
   const EFETCH_URL = `${PUBMED_BASE_URL}/efetch.fcgi`;
   
-  // Search PubMed for articles related to a condition
   export async function searchPubMedByCondition(
     condition: string,
     maxResults: number = 20
@@ -33,7 +30,6 @@ export interface PubMedArticle {
     try {
       console.log(`Searching PubMed for: "${condition}"`);
       
-      // Step 1: Search for PMIDs using eSearch
       const searchQuery = buildConditionSearchQuery(condition);
       const searchParams = new URLSearchParams({
         db: 'pubmed',
@@ -54,7 +50,6 @@ export interface PubMedArticle {
         return { articles: [], totalCount: 0, query: searchQuery };
       }
   
-      // Step 2: Fetch article details using eFetch
       const articles = await fetchPubMedArticles(pmids);
       
       return {
@@ -68,12 +63,10 @@ export interface PubMedArticle {
     }
   }
   
-  // Search PubMed for articles related to a specific NCT ID
   export async function searchPubMedByNCTId(nctId: string): Promise<PubMedArticle[]> {
     try {
       console.log(`Searching PubMed for NCT ID: ${nctId}`);
       
-      // Search for the NCT ID in title, abstract, or full text
       const searchQuery = `"${nctId}"[All Fields]`;
       const searchParams = new URLSearchParams({
         db: 'pubmed',
@@ -98,16 +91,12 @@ export interface PubMedArticle {
     }
   }
   
-  // Build optimized search query for clinical trials in a condition
   function buildConditionSearchQuery(condition: string): string {
-    // Clean and format the condition
     const cleanCondition = condition.replace(/[^\w\s-]/g, '').trim();
     
-    // MUCH BROADER SEARCH - Gets all research on the condition
     return `${cleanCondition}[Title/Abstract]`;
   }
   
-  // Fetch detailed article information from PubMed
   async function fetchPubMedArticles(pmids: string[]): Promise<PubMedArticle[]> {
     try {
       const fetchParams = new URLSearchParams({
@@ -127,7 +116,6 @@ export interface PubMedArticle {
     }
   }
   
-  // Parse PubMed XML response into structured data
   function parsePubMedXML(xmlText: string): PubMedArticle[] {
     const parser = new DOMParser();
     const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
@@ -187,13 +175,11 @@ export interface PubMedArticle {
     return articles;
   }
   
-  // Helper function to extract text content from XML element
   function getTextContent(parent: Element, tagName: string): string | null {
     const element = parent.getElementsByTagName(tagName)[0];
     return element ? element.textContent?.trim() || null : null;
   }
   
-  // Extract publication date from PubMed XML
   function extractPublicationDate(article: Element): string {
     try {
       const pubDate = article.getElementsByTagName('PubDate')[0];
@@ -217,7 +203,6 @@ export interface PubMedArticle {
     }
   }
   
-  // Extract DOI from PubMed XML
   function extractDOI(article: Element): string | undefined {
     const articleIds = article.getElementsByTagName('ArticleId');
     for (let i = 0; i < articleIds.length; i++) {
@@ -229,14 +214,12 @@ export interface PubMedArticle {
     return undefined;
   }
   
-  // Extract NCT IDs from text using regex
   function extractNCTIds(text: string): string[] {
     const nctRegex = /NCT\d{8}/g;
     const matches = text.match(nctRegex) || [];
-    return [...new Set(matches)]; // Remove duplicates
+    return [...new Set(matches)]; 
   }
   
-  // Determine study type from title and abstract
   function determineStudyType(title: string, abstract: string): string {
     const text = `${title} ${abstract}`.toLowerCase();
     
@@ -255,11 +238,9 @@ export interface PubMedArticle {
     return 'Research Article';
   }
   
-  // Get publications for multiple NCT IDs (batch processing)
   export async function getPublicationsForTrials(nctIds: string[]): Promise<Record<string, PubMedArticle[]>> {
     const results: Record<string, PubMedArticle[]> = {};
     
-    // Process in batches to avoid overwhelming the API
     const batchSize = 5;
     for (let i = 0; i < nctIds.length; i += batchSize) {
       const batch = nctIds.slice(i, i + batchSize);
@@ -274,7 +255,6 @@ export interface PubMedArticle {
         results[nctId] = articles;
       });
       
-      // Small delay between batches to be respectful to the API
       if (i + batchSize < nctIds.length) {
         await new Promise(resolve => setTimeout(resolve, 200));
       }

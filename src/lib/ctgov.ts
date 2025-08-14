@@ -1,4 +1,3 @@
-// src/lib/ctgov.ts - CORRECTED with proper location structure
 
 export type Trial = {
     nctId: string;
@@ -62,16 +61,16 @@ export type Trial = {
       const phase = Array.isArray(phases) ? phases.join(", ") : 
                     s?.protocolSection?.designModule?.phase || "";
   
-      // FIXED: Correct location parsing based on actual API structure
+      
       const locs: string[] =
         s?.protocolSection?.contactsLocationsModule?.locations?.map(
           (l: any) => {
-            // The actual structure is: l.facility, l.city, l.state, l.country (not nested under facility)
+            
             const parts = [
-              l?.facility,    // "GEM Hospital & Research Center"
-              l?.city,        // "Chennai"
-              l?.state,       // "Tamil Nadu" 
-              l?.country      // "India"
+              l?.facility,   
+              l?.city,        
+              l?.state,       
+              l?.country      
             ].filter(Boolean);
             return parts.join(", ");
           }
@@ -102,7 +101,7 @@ export type Trial = {
       trials.slice(0, 2).map(t => ({ nctId: t.nctId, locations: t.locations }))
     );
   
-    // Improved state filtering with multiple patterns
+
     let filtered = trials;
     if (state) {
       const stateUpper = state.toUpperCase();
@@ -110,18 +109,14 @@ export type Trial = {
         t.locations?.some(l => {
           const locationUpper = l.toUpperCase();
           return (
-            // Pattern 1: ", CA" or ", CALIFORNIA"
             locationUpper.includes(`, ${stateUpper}`) ||
-            // Pattern 2: "CA " or "CALIFORNIA "  
             locationUpper.includes(`${stateUpper} `) ||
-            // Pattern 3: ends with state
             locationUpper.endsWith(stateUpper) ||
-            // Pattern 4: state abbreviation mappings
             (stateUpper === 'CA' && (locationUpper.includes('CALIFORNIA') || locationUpper.includes(', CA'))) ||
             (stateUpper === 'NY' && (locationUpper.includes('NEW YORK') || locationUpper.includes(', NY'))) ||
             (stateUpper === 'FL' && (locationUpper.includes('FLORIDA') || locationUpper.includes(', FL'))) ||
             (stateUpper === 'TX' && (locationUpper.includes('TEXAS') || locationUpper.includes(', TX')))
-            // Add more mappings as needed
+            
           );
         })
       );

@@ -1,5 +1,4 @@
 // Enhanced clinical intake form with comprehensive medical fields
-// src/components/EnhancedIntakeForm.tsx
 
 import React, { useState } from 'react';
 import { ClinicalPatientProfile } from '../types/clinicalProfile';

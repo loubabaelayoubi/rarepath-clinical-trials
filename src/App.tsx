@@ -9,7 +9,6 @@ import {
   Globe,
   Brain,
   BarChart3,
-  Zap,
   Users,
   TrendingUp,
   Target,
@@ -21,7 +20,7 @@ import {
   Bell,
   Trash2,
   Download,
-  BookOpen, // ✅ STEP 7: add icon
+  BookOpen,
 } from 'lucide-react'
 import { SearchAgent } from './agents/searchAgent'
 import { EligibilityAgent, EligibilityAgentV2, type PatientInput, type EligibilityDecision } from './agents/eligibilityAgent'
@@ -29,6 +28,8 @@ import { ReasoningAgent } from './agents/reasoningAgent'
 import { PatternAnalysis } from './components/PatternAnalysis'
 import { KnowledgeGraph } from './components/KnowledgeGraph'
 import { type Trial } from './lib/trials'
+import { EnhancedEligibilityDecision } from './types/clinicalProfile'
+
 import {
   isSaved,
   toggleSave,
@@ -44,7 +45,6 @@ import { pubmedAgent } from './agents/pubmedAgent'
 
 import './App.css'
 
-/* ----------------------------- STEP 2: TYPES ----------------------------- */
 
 interface PubMedArticle {
   pmid: string;
@@ -56,15 +56,13 @@ interface PubMedArticle {
   url: string;
 }
 
-// STEP 1: add researchContext to TrialResult
 type TrialResult = {
   trial: Trial;
-  eligibility: EligibilityDecision;
+  eligibility: EligibilityDecision | EnhancedEligibilityDecision;
   explanation: string;
   researchContext?: PubMedArticle[];
 }
 
-/* --------------------- STEP 2: ResearchInsights component --------------------- */
 
 const ResearchInsights: React.FC<{
   articles: PubMedArticle[];
@@ -72,7 +70,13 @@ const ResearchInsights: React.FC<{
   isExpanded?: boolean;
 }> = ({ articles, condition, isExpanded = false }) => {
   const [showAll, setShowAll] = useState(isExpanded)
-  if (!articles || articles.length === 0) return null
+
+  console.log(`ResearchInsights: ${articles?.length || 0} articles for ${condition}`)
+
+  if (!articles || articles.length === 0) {
+    console.log('No articles to display')
+    return null
+  }
 
   const displayArticles = showAll ? articles : articles.slice(0, 2)
 
@@ -88,7 +92,10 @@ const ResearchInsights: React.FC<{
         </h4>
         {articles.length > 2 && (
           <button
-            onClick={() => setShowAll(!showAll)}
+            onClick={() => {
+              console.log(`Toggling research display: ${showAll} -> ${!showAll}`)
+              setShowAll(!showAll)
+            }}
             className="text-xs text-blue-600 hover:text-blue-800 font-medium"
           >
             {showAll ? 'Show less' : `Show all ${articles.length}`}
@@ -130,16 +137,14 @@ const ResearchInsights: React.FC<{
   )
 }
 
-/* ----------------------------------- APP ---------------------------------- */
 
 type ViewMode = 'search' | 'patterns' | 'network';
 
 function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('search')
-  const [disease, setDisease] = useState("Niemann-Pick disease type C")
+  const [disease, setDisease] = useState("")
   const [state, setState] = useState("")
 
-  // Enhanced clinical profile (replaces age/genotype/priorTherapy states)
   const [clinicalProfile, setClinicalProfile] = useState<ClinicalPatientProfile>({
     diagnosis: disease,
     ageYears: undefined,
@@ -151,15 +156,13 @@ function App() {
     contraindications: []
   })
 
-  // Toggle: enhanced vs legacy matcher
-  const [useEnhancedMatching, setUseEnhancedMatching] = useState(true)
+  const [useEnhancedMatching, setUseEnhancedMatching] = useState(false)
 
   const [results, setResults] = useState<TrialResult[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [expandedTrials, setExpandedTrials] = useState<Set<string>>(new Set())
 
-  // ---- Watchlist + Alerts state ----
   const [savedMap, setSavedMap] = useState<Record<string, boolean>>({})
   const [savedList, setSavedList] = useState<SavedTrial[]>(getSavedTrials())
   const [alerts, setAlerts] = useState<WatchEvent[]>(getAlerts())
@@ -167,7 +170,6 @@ function App() {
   const [showAlerts, setShowAlerts] = useState(false)
   const [showSaved, setShowSaved] = useState(false)
 
-  // Seed + poll watcher
   useEffect(() => {
     const m: Record<string, boolean> = {}
     getSavedTrials().forEach(t => { m[t.nctId] = true })
@@ -194,42 +196,146 @@ function App() {
     return () => window.clearInterval(id)
   }, [state])
 
-  // refresh saved list when opening panel
   useEffect(() => {
     if (showSaved) setSavedList(getSavedTrials())
   }, [showSaved])
 
   const handleDemoMode = () => {
-    setDisease("cancer")
+    console.log('🎯 Loading Example 1: Duchenne Muscular Dystrophy')
+
+    const duchennProfile: ClinicalPatientProfile = {
+      diagnosis: "Duchenne Muscular Dystrophy",
+      ageYears: 8,
+      sexAtBirth: 'male',
+      genotypeKnown: 'yes',
+      priorTherapy: 'no',
+
+      diseaseStage: 'intermediate',
+      gene: 'DMD',
+      variantZygosity: 'hemizygous',
+      performance: {
+        ECOG: 1,
+        Karnofsky: 80
+      },
+
+      linesOfTherapy: 0,
+      washoutDays: 0,
+      radiotherapyWithinDays: undefined,
+      pregnant: 'unknown',
+      lactating: 'unknown',
+      contraception: 'not_applicable',
+
+      labs: {
+        anc: 3.5,
+        platelets: 250,
+        hemoglobin: 12.5,
+        creatinineCl: 120,
+        eGFR: 110,
+        ast: 25,
+        alt: 20,
+        bilirubin: 0.5,
+        albumin: 4.2,
+        lvefPct: 60,
+        qtcF: 400
+      },
+
+      hbv: 'negative',
+      hcv: 'negative',
+      hiv: 'negative',
+      cnsMets: 'no',
+      seizures: 'no',
+
+      strongCYP3A: 'no',
+      anticoagulants: 'no',
+      qtProlonging: 'no',
+
+      contraindications: []
+    }
+
+    setDisease("Duchenne Muscular Dystrophy")
     setState("CA")
-    setClinicalProfile(prev => ({
-      ...prev,
-      diagnosis: "cancer",
-      ageYears: 45,
-      genotypeKnown: 'unknown',
-      priorTherapy: 'no'
-    }))
+    setClinicalProfile(duchennProfile)
+
+    console.log('✅ Example 1 profile loaded - ready for both simple and enhanced matching')
   }
 
-  /* ---------------- STEP 3: handleFindTrials with research ---------------- */
+  const fillEnhancedDemoProfile = () => {
+    console.log('🎯 Loading Example 2: AML FLT3+ Demo Profile...')
+
+    const demoProfile: ClinicalPatientProfile = {
+      ageYears: 52,
+      sexAtBirth: 'female',
+      diagnosis: 'Acute Myeloid Leukemia',
+      diagnosisCodes: { icd10: ['C92.0'], omim: ['601626'] },
+      gene: 'FLT3',
+      variantZygosity: 'heterozygous',
+      diseaseStage: 'intermediate',
+      performance: { ECOG: 1, Karnofsky: 80 },
+      linesOfTherapy: 1,
+      washoutDays: 28,
+      radiotherapyWithinDays: 90,
+      priorTherapy: 'yes',
+      genotypeKnown: 'yes',
+      pregnant: 'no',
+      lactating: 'no',
+      contraception: 'adequate',
+      labs: {
+        anc: 1.2,
+        platelets: 85,
+        hemoglobin: 9.8,
+        creatinineCl: 95,
+        eGFR: 92,
+        ast: 28,
+        alt: 32,
+        bilirubin: 0.8,
+        inr: 1.1,
+        albumin: 3.8,
+        lvefPct: 58,
+        qtcF: 420
+      },
+      hbv: 'negative',
+      hcv: 'negative',
+      hiv: 'negative',
+      cnsMets: 'no',
+      seizures: 'no',
+      strongCYP3A: 'no',
+      anticoagulants: 'no',
+      qtProlonging: 'no',
+      contraindications: []
+    }
+
+    setUseEnhancedMatching(true)
+    setClinicalProfile(demoProfile)
+    setDisease('Acute Myeloid Leukemia')
+    setState('CA')
+
+    console.log('✅ Example 2 profile loaded with enhanced matching enabled')
+  }
 
   const handleFindTrials = async () => {
-    // ——— Capture PubMed research context ———
     console.log('🧪 STARTING PubMed research capture...')
     console.log('🔍 Searching for condition:', clinicalProfile.diagnosis || disease)
 
     let researchContext: { articles: PubMedArticle[] } | null = null
     try {
       console.log('📡 Making PubMed API call...')
+
+      const searchTerm = (clinicalProfile.diagnosis || disease || '').trim()
+      let maxResults = 20
+      if (searchTerm.toLowerCase().includes('cancer') || searchTerm.toLowerCase().includes('leukemia')) {
+        maxResults = 25
+      } else if (searchTerm.toLowerCase().includes('duchenne') || searchTerm.toLowerCase().includes('rare')) {
+        maxResults = 15
+      }
+
       const pubmedResult = await pubmedAgent.searchResearchByCondition(
-        clinicalProfile.diagnosis || disease,
-        20
+        searchTerm,
+        maxResults
       )
-      console.log('✅ PubMed API call successful!')
+      console.log(`✅ PubMed API returned ${pubmedResult.articles.length} articles (requested ${maxResults})`)
       researchContext = pubmedResult
     } catch (error) {
       console.error('❌ PubMed research capture FAILED:', error)
-      // proceed without research
     }
 
     setIsLoading(true)
@@ -242,7 +348,6 @@ function App() {
 
       if (trials.length === 0) {
         setResults([])
-        // (Optional) you can surface researchContext in empty state if you want
         return
       }
 
@@ -260,11 +365,12 @@ function App() {
 
         const explanation = ReasoningAgent(trial, eligibility)
 
+        console.log(`Trial ${trial.nctId}: ${researchContext?.articles?.length || 0} research articles`)
+
         return {
           trial,
           eligibility,
           explanation,
-          // attach research context to each result
           researchContext: researchContext?.articles || []
         }
       })
@@ -283,7 +389,6 @@ function App() {
     }
   }
 
-  // keep “quick yes/no” refinement working with new profile
   const handleQuickAnswer = (field: "genotypeKnown" | "priorTherapy", value: "yes" | "no") => {
     const updatedProfile: ClinicalPatientProfile = { ...clinicalProfile, [field]: value }
     setClinicalProfile(updatedProfile)
@@ -358,7 +463,7 @@ Best regards,
         JSON.stringify(r.title || ''),
         r.status || '',
         JSON.stringify((r.locations || []).join(' | ')),
-        '' // phase not stored in watchlist yet
+        ''
       ].join(','))
     )
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' })
@@ -474,7 +579,7 @@ Best regards,
           </div>
         </div>
 
-        {/* Intake section (Enhanced or Legacy) */}
+        {/* Intake section */}
         {viewMode === 'search' && (
           <div className="space-y-6">
             {/* Toggle for enhanced vs legacy */}
@@ -483,11 +588,65 @@ Best regards,
                 <input
                   type="checkbox"
                   checked={useEnhancedMatching}
-                  onChange={(e) => setUseEnhancedMatching(e.target.checked)}
+                  onChange={(e) => {
+                    const willUseEnhanced = e.target.checked
+                    console.log(`Switching to ${willUseEnhanced ? 'enhanced' : 'simple'} matching mode`)
+
+                    if (willUseEnhanced && (!clinicalProfile.labs || Object.keys(clinicalProfile.labs).length === 0)) {
+                      console.log('Enhancing profile for advanced matching...')
+
+                      const enhancedProfile: ClinicalPatientProfile = {
+                        ...clinicalProfile,
+
+                        performance: clinicalProfile.performance || {
+                          ECOG: clinicalProfile.ageYears && clinicalProfile.ageYears < 18 ? 1 : 0,
+                          Karnofsky: clinicalProfile.ageYears && clinicalProfile.ageYears < 18 ? 80 : 90
+                        },
+
+                        labs: clinicalProfile.labs || {
+                          anc: clinicalProfile.ageYears && clinicalProfile.ageYears < 18 ? 3.5 : 2.0,
+                          platelets: 250,
+                          hemoglobin: clinicalProfile.ageYears && clinicalProfile.ageYears < 18 ? 12.5 : 14.0,
+                          creatinineCl: clinicalProfile.ageYears && clinicalProfile.ageYears < 18 ? 120 : 90,
+                          eGFR: clinicalProfile.ageYears && clinicalProfile.ageYears < 18 ? 110 : 85,
+                          ast: 25,
+                          alt: 22,
+                          bilirubin: 0.7,
+                          albumin: 4.0,
+                          lvefPct: 60,
+                          qtcF: 420
+                        },
+
+                        hbv: clinicalProfile.hbv || 'negative',
+                        hcv: clinicalProfile.hcv || 'negative',
+                        hiv: clinicalProfile.hiv || 'negative',
+                        cnsMets: clinicalProfile.cnsMets || 'no',
+                        seizures: clinicalProfile.seizures || 'no',
+                        strongCYP3A: clinicalProfile.strongCYP3A || 'no',
+                        anticoagulants: clinicalProfile.anticoagulants || 'no',
+                        qtProlonging: clinicalProfile.qtProlonging || 'no',
+
+                        pregnant: clinicalProfile.pregnant || (
+                          clinicalProfile.sexAtBirth === 'female' &&
+                          clinicalProfile.ageYears &&
+                          clinicalProfile.ageYears >= 12 ? 'unknown' : 'unknown'
+                        ),
+                        lactating: clinicalProfile.lactating || 'unknown',
+                        contraception: clinicalProfile.contraception || 'unknown',
+
+                        contraindications: clinicalProfile.contraindications || []
+                      }
+
+                      setClinicalProfile(enhancedProfile)
+                      console.log('✅ Profile enhanced for advanced matching')
+                    }
+
+                    setUseEnhancedMatching(willUseEnhanced)
+                  }}
                   className="rounded"
                 />
                 <span className="text-sm font-medium text-blue-900">
-                  Use Enhanced Clinical Matching
+                  Use Advanced Clinical Matching
                 </span>
               </label>
               <span className="text-xs text-blue-700">
@@ -506,8 +665,8 @@ Best regards,
                 isLoading={isLoading}
               />
             ) : (
-              /* Legacy simple form (original UI) */
-              <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/20 p-8 mb-8">
+              // Legacy simple form 
+              <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/20 p-8 mb-2">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="p-2 bg-blue-100 rounded-lg">
                     <Users className="h-6 w-6 text-blue-600" />
@@ -549,7 +708,7 @@ Best regards,
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-2">
                     <label className="block text-sm font-semibold text-gray-700">Age (years)</label>
                     <input
@@ -590,59 +749,52 @@ Best regards,
                     </select>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap gap-4 justify-center">
-                  <button
-                    onClick={handleFindTrials}
-                    disabled={isLoading || !disease.trim()}
-                    className="group flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-2xl hover:from-blue-600 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 transition-all duration-200 shadow-xl font-semibold"
-                  >
-                    {isLoading ? (
-                      <>
-                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        Finding trials...
-                      </>
-                    ) : (
-                      <>
-                        <Search className="h-5 w-5 group-hover:rotate-12 transition-transform duration-200" />
-                        Find Trials
-                        <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-200" />
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={handleDemoMode}
-                    className="flex items-center gap-2 px-6 py-4 border-2 border-gray-300 text-gray-700 rounded-2xl hover:bg-white hover:border-gray-400 transition-all duration-200 font-medium"
-                  >
-                    <Star className="h-4 w-4" />
-                    Try Example
-                  </button>
-
-                  {disease.trim() && (
-                    <>
-                      <button
-                        onClick={() => setViewMode('patterns')}
-                        className="group flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-purple-100 to-purple-200 text-purple-700 rounded-2xl hover:from-purple-200 hover:to-purple-300 transition-all duration-200 font-medium transform hover:scale-105"
-                      >
-                        <Brain className="h-4 w-4 group-hover:scale-110 transition-transform duration-200" />
-                        Analyze Patterns
-                        <Zap className="h-4 w-4 text-purple-500" />
-                      </button>
-
-                      <button
-                        onClick={() => setViewMode('network')}
-                        className="group flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-green-100 to-green-200 text-green-700 rounded-2xl hover:from-green-200 hover:to-green-300 transition-all duration-200 font-medium transform hover:scale-105"
-                      >
-                        <Share2 className="h-4 w-4 group-hover:scale-110 transition-transform duration-200" />
-                        View Network
-                        <TrendingUp className="h-4 w-4 text-green-500" />
-                      </button>
-                    </>
-                  )}
-                </div>
               </div>
             )}
+
+            {/* Action buttons */}
+            <div className="flex flex-wrap gap-4 justify-center">
+              <button
+                onClick={handleFindTrials}
+                disabled={isLoading || !(clinicalProfile.diagnosis || disease).trim()}
+                className="group flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-2xl hover:from-blue-600 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 transition-all duration-200 shadow-xl font-semibold"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    Finding trials...
+                  </>
+                ) : (
+                  <>
+                    <Search className="h-5 w-5 group-hover:rotate-12 transition-transform duration-200" />
+                    Find Trials
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-200" />
+                  </>
+                )}
+              </button>
+
+              {/* Example 2 (AML) */}
+              <button
+                onClick={fillEnhancedDemoProfile}
+                className="flex items-center gap-2 px-6 py-4 border-2 border-gray-300 text-gray-700 rounded-2xl hover:bg-white hover:border-gray-400 transition-all duration-200 font-medium"
+              >
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
+                </svg>
+                Example 2
+              </button>
+
+              {/* Example 1 */}
+              <button
+                onClick={handleDemoMode}
+                className="flex items-center gap-2 px-6 py-4 border-2 border-gray-300 text-gray-700 rounded-2xl hover:bg-white hover:border-gray-400 transition-all duration-200 font-medium"
+              >
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
+                </svg>
+                Example 1
+              </button>
+            </div>
 
             {/* Search Results */}
             <div className="space-y-6">
@@ -657,12 +809,11 @@ Best regards,
                         <div className="flex items-center gap-3 mb-1">
                           <div className="px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800 flex items-center gap-1">
                             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                            Live ClinicalTrials.gov 
+                            Live ClinicalTrials.gov
                           </div>
                           <span className="text-gray-600 font-medium">
                             {results.length} trial{results.length !== 1 ? 's' : ''} discovered
                           </span>
-                          {/* STEP 5: research summary badge */}
                           {results[0]?.researchContext?.length ? (
                             <div className="px-3 py-1 rounded-full text-sm font-semibold bg-blue-100 text-blue-800 flex items-center gap-1">
                               <BookOpen className="h-3 w-3" />
@@ -685,9 +836,9 @@ Best regards,
                           <EnhancedTrialCard
                             key={result.trial.nctId}
                             trial={result.trial}
-                            eligibility={result.eligibility}
+                            eligibility={result.eligibility as EnhancedEligibilityDecision}
                             explanation={result.explanation}
-                            researchContext={result.researchContext} // STEP 8
+                            researchContext={result.researchContext}
                             onSave={handleToggleSave}
                             isSaved={!!savedMap[result.trial.nctId]}
                             onEmailDraft={openEmailDraft}
@@ -695,7 +846,6 @@ Best regards,
                         )
                       }
 
-                      // Legacy card
                       const { trial, eligibility, explanation } = result
                       const isExpanded = expandedTrials.has(trial.nctId)
                       return (
@@ -707,11 +857,11 @@ Best regards,
                                   #{index + 1}
                                 </div>
                                 <div className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                                  eligibility.band === 'High' ? 'bg-green-100 text-green-800 border border-green-200' :
-                                  eligibility.band === 'Medium' ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' :
+                                  (eligibility as EligibilityDecision).band === 'High' ? 'bg-green-100 text-green-800 border border-green-200' :
+                                  (eligibility as EligibilityDecision).band === 'Medium' ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' :
                                   'bg-red-100 text-red-800 border border-red-200'
                                 }`}>
-                                  {eligibility.band} Match
+                                  {(eligibility as EligibilityDecision).band} Match
                                 </div>
                               </div>
 
@@ -759,7 +909,6 @@ Best regards,
                           <div className="mb-6">
                             <p className="text-gray-700 leading-relaxed">{explanation}</p>
 
-                            {/* STEP 4: add research to legacy card */}
                             {result.researchContext && result.researchContext.length > 0 && (
                               <ResearchInsights
                                 articles={result.researchContext}
@@ -768,15 +917,15 @@ Best regards,
                             )}
                           </div>
 
-                          {eligibility.followUpQuestion && (
+                          {(eligibility as EligibilityDecision).followUpQuestion && (
                             <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200">
                               <p className="text-sm text-blue-800 mb-3 font-medium">
-                                <strong>Quick question to refine match:</strong> {eligibility.followUpQuestion}
+                                <strong>Quick question to refine match:</strong> {(eligibility as EligibilityDecision).followUpQuestion}
                               </p>
                               <div className="flex gap-2">
                                 <button
                                   onClick={() => handleQuickAnswer(
-                                    eligibility.followUpQuestion?.includes('genetic') ? 'genotypeKnown' : 'priorTherapy',
+                                    (eligibility as EligibilityDecision).followUpQuestion?.includes('genetic') ? 'genotypeKnown' : 'priorTherapy',
                                     'yes'
                                   )}
                                   className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
@@ -785,7 +934,7 @@ Best regards,
                                 </button>
                                 <button
                                   onClick={() => handleQuickAnswer(
-                                    eligibility.followUpQuestion?.includes('genetic') ? 'genotypeKnown' : 'priorTherapy',
+                                    (eligibility as EligibilityDecision).followUpQuestion?.includes('genetic') ? 'genotypeKnown' : 'priorTherapy',
                                     'no'
                                   )}
                                   className="px-4 py-2 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700 transition-colors duration-200 font-medium"
@@ -847,7 +996,7 @@ Best regards,
                                     Why this matches
                                   </h4>
                                   <ul className="text-sm text-green-800 space-y-2">
-                                    {eligibility.reasons.map((reason, idx) => (
+                                    {(eligibility as EligibilityDecision).reasons.map((reason, idx) => (
                                       <li key={idx} className="flex items-start gap-2">
                                         <div className="w-1 h-1 bg-green-600 rounded-full mt-2 flex-shrink-0"></div>
                                         {reason}
@@ -862,7 +1011,7 @@ Best regards,
                                     Uncertainties
                                   </h4>
                                   <ul className="text-sm text-yellow-800 space-y-2">
-                                    {eligibility.uncertainties.map((uncertainty, idx) => (
+                                    {(eligibility as EligibilityDecision).uncertainties.map((uncertainty, idx) => (
                                       <li key={idx} className="flex items-start gap-2">
                                         <div className="w-1 h-1 bg-yellow-600 rounded-full mt-2 flex-shrink-0"></div>
                                         {uncertainty}
@@ -957,17 +1106,16 @@ Best regards,
         )}
 
         {/* Pattern Analysis View */}
-{viewMode === 'patterns' && (
-  <div className="space-y-8">
-    {/* Removed duplicate header wrapper - PatternAnalysis component has its own header */}
-    <PatternAnalysis
-      condition={disease}
-      onAnalysisComplete={(insights) => {
-        console.log('Pattern analysis complete:', insights)
-      }}
-    />
-  </div>
-)}
+        {viewMode === 'patterns' && (
+          <div className="space-y-8">
+            <PatternAnalysis
+              condition={disease}
+              onAnalysisComplete={(insights) => {
+                console.log('Pattern analysis complete:', insights)
+              }}
+            />
+          </div>
+        )}
 
         {/* Knowledge Graph View */}
         {viewMode === 'network' && (
