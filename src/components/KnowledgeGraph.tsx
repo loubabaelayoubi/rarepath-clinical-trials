@@ -113,7 +113,7 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
       .attr('stroke', (_: any, i: number) => `url(#link-gradient-${i})`)
       .attr('stroke-width', (d) => Math.max(1, (d.strength ?? 0.5) * 4))
       .attr('stroke-opacity', 0.75)
-      .on('mouseenter', function (_, d) {
+      .on('mouseenter', function (_, _d) {
         setSelectedLinkPreviewStyles(this as SVGLineElement, true)
       })
       .on('mouseleave', function () {
