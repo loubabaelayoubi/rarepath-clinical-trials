@@ -1,125 +1,124 @@
-<<<<<<< HEAD
-# React + TypeScript + Vite
+# RarePath - AI-Powered Clinical Trial Intelligence
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Multi-agent system transforming how rare disease families navigate clinical trial opportunities**
 
-Currently, two official plugins are available:
+---
+## Live Demo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+**Deployed:** [https://rarepath-clinical-trials-5yyk.vercel.app](https://rarepath-clinical-trials-5yyk.vercel.app)
 
-## Expanding the ESLint configuration
+**GitHub:** [https://github.com/loubabaelayoubi/rarepath-clinical-trials](https://github.com/loubabaelayoubi/rarepath-clinical-trials)
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+---
 
-- Configure the top-level `parserOptions` property like this:
+## Problem Statement
 
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+Families navigating rare diseases face an overwhelming challenge: scattered clinical trial information across multiple databases, complex eligibility criteria, and time-sensitive decisions that could change their loved one's outcome. Current tools either dump raw search results or provide oversimplified chatbot responses that lack clinical rigor.
+
+**RarePath bridges this gap** with an intelligent assistant that plans, searches, evaluates, and explains—then adapts based on family responses.
+
+---
+
+## Multi-Agent Architecture
+
+RarePath implements a sophisticated **Search → Evaluate → Reason → Adapt** pipeline:
+
+### 🔍 **SearchAgent** (`src/agents/searchAgent.ts`)
+- **Live API Integration**: Real-time queries to ClinicalTrials.gov v2 API
+- **Geographic Intelligence**: Prioritizes trials by state/location proximity
+- **Relevance Scoring**: Ranks trials by condition match and accessibility
+- **Graceful Fallback**: Handles API failures with informative messaging
+
+### ⚖️ **EligibilityAgent** (`src/agents/eligibilityAgent.ts`)
+- **Structured Assessment**: Evaluates age ranges, genetic requirements, prior therapy exclusions
+- **Confidence Bands**: High/Medium/Low classifications with detailed reasoning
+- **Uncertainty Tracking**: Identifies missing information gaps
+- **Adaptive Questioning**: Generates targeted follow-up questions for maximum impact
+
+### 🧭 **ReasoningAgent** (`src/agents/reasoningAgent.ts`)
+- **Plain-Language Explanations**: Translates complex eligibility criteria into family-friendly language
+- **Evidence Attribution**: Links decisions back to specific trial requirements
+- **Multi-Factor Synthesis**: Combines age, genetics, geography, and medical history
+
+### 📊 **Enhanced Features**
+- **Knowledge Graph Visualization**: D3.js-powered network showing trial relationships
+- **Research Context Integration**: PubMed integration for latest scientific evidence
+- **Pattern Analysis**: Statistical insights across trial portfolios
+- **Watchlist & Alerts**: Save trials and track status changes
+
+---
+
+## Technical Implementation
+
+### **Frontend Stack**
+- **React 18** + **TypeScript** + **Vite** for modern development
+- **Tailwind CSS** + **Radix UI** for professional clinical interface
+- **D3.js** for knowledge graph visualization
+- **Lucide React** for consistent iconography
+
+### **Agent Architecture**
+```typescript
+// Deterministic, testable agents with typed outputs
+interface EligibilityDecision {
+  band: 'High' | 'Medium' | 'Low'
+  reasons: string[]
+  uncertainties: string[]
+  followUpQuestion?: string
+  confidence: number
+}
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+### **API Integration**
+- **Primary**: ClinicalTrials.gov v2 API via Vercel proxy
+- **Research**: PubMed integration for scientific context
+- **Proxy Configuration**: Seamless CORS handling in production
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+### **Deployment**
+- **Vercel**: Production deployment with API proxying
+- **GitHub**: Source control with automated deployments
+- **Environment Agnostic**: Works locally and in production
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
-```
-||||||| (empty tree)
-=======
-# RarePath - Reasoning Assistant for Rare-Disease Families
-
-A multi-agent clinical trials search system that helps rare disease families find and evaluate clinical trial opportunities.
+---
 
 ## Quick Start
 
 ```bash
+# Clone and install
+git clone https://github.com/loubabaelayoubi/rarepath-clinical-trials
+cd rarepath-clinical-trials
 npm install
+
+# Local development
 npm run dev
+# Open http://localhost:5173
+
+# Production build
+npm run build
 ```
 
-Open http://localhost:5173 to view the app.
+---
 
-## What Makes This "Agentic"
-
-RarePath implements a multi-agent architecture where three specialized agents work together:
-
-1. **SearchAgent** (`src/agents/searchAgent.ts`)
-   - Finds relevant clinical trials using ClinicalTrials.gov API
-   - Scores trials based on geographic proximity (state matching)
-   - Returns top 5 ranked results
-
-2. **EligibilityAgent** (`src/agents/eligibilityAgent.ts`) 
-   - Evaluates patient eligibility for each trial
-   - Assigns confidence bands: High/Medium/Low
-   - **Adaptive behavior**: Generates follow-up questions when critical information is missing
-   - Re-evaluates decisions when new information is provided
-
-3. **ReasoningAgent** (`src/agents/reasoningAgent.ts`)
-   - Produces human-readable explanations for each eligibility decision
-   - Synthesizes reasoning from multiple factors (age, genetics, prior therapy)
-
-## Key Agentic Behaviors
-
-- **Follow-up Questions**: When EligibilityAgent detects missing critical information (e.g., genetic diagnosis status), it generates targeted questions
-- **Dynamic Re-computation**: Answering follow-up questions triggers re-evaluation of all trials without requiring a new search
-- **Multi-factor Reasoning**: Each agent contributes specialized knowledge that gets combined into final recommendations
-
-## How to Switch Diseases
-
-1. Change the default disease in the input field
-2. Click "Find trials" to search for new condition
-3. The system will automatically adapt eligibility criteria based on the new disease context
-
-## Architecture
+## Project Structure
 
 ```
 src/
 ├── agents/
-│   ├── searchAgent.ts      # Trial discovery & geographic scoring
-│   ├── eligibilityAgent.ts # Patient-trial matching & follow-ups  
-│   └── reasoningAgent.ts   # Human-readable explanations
+│   ├── searchAgent.ts           # Live trial discovery & scoring
+│   ├── eligibilityAgent.ts      # Patient-trial matching & questions
+│   ├── reasoningAgent.ts        # Human-readable explanations
+│   ├── pubmedAgent.ts          # Research context integration
+│   └── watchlistAgent.ts       # Save trials & alerts
+├── components/
+│   ├── KnowledgeGraph.tsx      # D3.js network visualization  
+│   ├── PatternAnalysis.tsx     # Statistical insights
+│   ├── EnhancedIntakeForm.tsx  # Advanced patient profiling
+│   ├── EnhancedTrialCard.tsx   # Rich trial presentation
+│   └── ui/                     # Reusable UI components
 ├── lib/
-│   └── trials.ts          # Data fetching & normalization
-└── App.tsx                # Two-column UI with adaptive behavior
+│   └── trials.ts              # Data fetching & normalization
+├── types/
+│   └── clinicalProfile.ts     # TypeScript interfaces
+└── App.tsx                    # Main application orchestration
 ```
 
-## Data Sources
-
-- **Primary**: ClinicalTrials.gov v2 API
-- **Fallback**: CORS proxy for API access issues
-- **Demo**: Seed trials for Niemann-Pick disease type C
-
-## Build & Deploy
-
-```bash
-npm run build
-# Deploy the dist/ folder to your hosting platform
-```
-
-The app is client-only and can be deployed to any static hosting service.
->>>>>>> fbeb204 (rarepath-app from Devin)
+---
